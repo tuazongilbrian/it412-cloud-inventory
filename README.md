@@ -3,7 +3,7 @@
 A simple PaaS web application and REST API built with **Node.js**, **Express**, and **MongoDB Atlas**, ready for deployment on **Render**.
 
 ## Features & Project Alignment
-- **Part 2 (PaaS Deployment):** Express web app handling user input and business logic (`totalValue = quantity * price` and automatic `stockStatus` classification: `In Stock`, `Low Stock`, `Out of Stock`).
+- **Part 2 (PaaS Deployment):** Express web app handling user input (Category → Item Name dropdowns, quantity capped at `0–10,000`, unit price in PHP `₱`) and business logic (`totalValue = quantity * price` and automatic `stockStatus` classification: `In Stock`, `Low Stock`, `Out of Stock`).
 - **Part 3 (Cloud Database):** Mongoose integration with **MongoDB Atlas** via `MONGODB_URI`, persisting items submitted from the UI and rendering them back in the browser.
 - **Part 4 (REST API & Status Codes):**
   - `GET /api/health` → `200 OK`

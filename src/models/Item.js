@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 
+const MAX_QUANTITY = 10000;
+
 /**
  * Derive business logic fields (totalValue and stockStatus) from validated item input.
  */
@@ -55,9 +57,12 @@ function validateItemPayload(payload) {
     quantity === null ||
     quantity === '' ||
     !Number.isInteger(parsedQuantity) ||
-    parsedQuantity < 0
+    parsedQuantity < 0 ||
+    parsedQuantity > MAX_QUANTITY
   ) {
-    errors.push('Field "quantity" is required and must be a non-negative integer.');
+    errors.push(
+      `Field "quantity" is required and must be an integer between 0 and ${MAX_QUANTITY}.`
+    );
   }
 
   const parsedPrice = Number(price);
@@ -108,7 +113,8 @@ const itemSchema = new mongoose.Schema(
     quantity: {
       type: Number,
       required: true,
-      min: 0
+      min: 0,
+      max: MAX_QUANTITY
     },
     price: {
       type: Number,
@@ -135,6 +141,7 @@ const Item = mongoose.model('Item', itemSchema);
 
 module.exports = {
   Item,
+  MAX_QUANTITY,
   computeItemMetrics,
   validateItemPayload
 };

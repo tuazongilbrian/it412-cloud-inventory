@@ -105,6 +105,37 @@ test('POST /api/items returns 400 Bad Request on invalid payload', async () => {
   });
 });
 
+test('POST /api/items enforces max quantity limit of 10000', async () => {
+  await withTestServer(async (baseUrl) => {
+    const validRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Bond Paper (Ream)',
+        category: 'Office Supplies',
+        quantity: 10000,
+        price: 220
+      })
+    });
+    assert.equal(validRes.status, 201);
+
+    const overLimitRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Bond Paper (Ream)',
+        category: 'Office Supplies',
+        quantity: 10001,
+        price: 220
+      })
+    });
+    const overLimitBody = await overLimitRes.json();
+
+    assert.equal(overLimitRes.status, 400);
+    assert.equal(overLimitBody.error, 'Validation failed');
+  });
+});
+
 test('POST /api/items returns 400 Bad Request on malformed JSON', async () => {
   await withTestServer(async (baseUrl) => {
     const res = await fetch(`${baseUrl}/api/items`, {

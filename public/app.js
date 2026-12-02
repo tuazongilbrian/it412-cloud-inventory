@@ -1,4 +1,47 @@
+const CATALOG_BY_CATEGORY = {
+  Peripherals: [
+    'Wireless Mouse',
+    'Mechanical Keyboard',
+    'USB-C Hub',
+    'Webcam',
+    'Mouse Pad'
+  ],
+  'Computers & Monitors': [
+    '24-inch IPS Monitor',
+    'Laptop Stand',
+    'Docking Station',
+    'Laptop Cooling Pad'
+  ],
+  Networking: [
+    'Cat6 LAN Cable',
+    'Wi-Fi Router',
+    'Gigabit Switch',
+    'USB Wi-Fi Adapter'
+  ],
+  Storage: [
+    '1TB External SSD',
+    '64GB USB Flash Drive',
+    'SD Card Reader'
+  ],
+  'Audio & Video': [
+    'Noise-Canceling Headset',
+    'Desktop Microphone',
+    'HDMI Cable'
+  ],
+  'Office Supplies': [
+    'Bond Paper (Ream)',
+    'Whiteboard Marker Set',
+    'Surge Protector'
+  ]
+};
+
+const CUSTOM_OPTION_VALUE = '__custom__';
+
 const form = document.getElementById('item-form');
+const categorySelect = document.getElementById('item-category');
+const itemNameSelect = document.getElementById('item-name-select');
+const customNameGroup = document.getElementById('custom-name-group');
+const customNameInput = document.getElementById('custom-item-name');
 const submitBtn = document.getElementById('submit-btn');
 const refreshBtn = document.getElementById('refresh-btn');
 const feedbackEl = document.getElementById('form-feedback');
@@ -9,7 +52,11 @@ const healthPill = document.getElementById('health-pill');
 const healthText = document.getElementById('health-text');
 
 function formatCurrency(value) {
-  return `$${Number(value || 0).toFixed(2)}`;
+  const amount = Number(value || 0);
+  return `\u20B1${amount.toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
 }
 
 function showFeedback(message, type) {
@@ -21,6 +68,44 @@ function showFeedback(message, type) {
 function clearFeedback() {
   feedbackEl.hidden = true;
   feedbackEl.textContent = '';
+}
+
+function populateCategories() {
+  categorySelect.replaceChildren();
+
+  for (const category of Object.keys(CATALOG_BY_CATEGORY)) {
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = category;
+    categorySelect.appendChild(option);
+  }
+}
+
+function toggleCustomNameField(show) {
+  customNameGroup.hidden = !show;
+  customNameInput.required = show;
+  if (!show) {
+    customNameInput.value = '';
+  }
+}
+
+function populateItemsForCategory(category) {
+  const items = CATALOG_BY_CATEGORY[category] || [];
+  itemNameSelect.replaceChildren();
+
+  for (const itemName of items) {
+    const option = document.createElement('option');
+    option.value = itemName;
+    option.textContent = itemName;
+    itemNameSelect.appendChild(option);
+  }
+
+  const customOption = document.createElement('option');
+  customOption.value = CUSTOM_OPTION_VALUE;
+  customOption.textContent = 'Other (Custom item)...';
+  itemNameSelect.appendChild(customOption);
+
+  toggleCustomNameField(false);
 }
 
 function createStatusBadge(status) {
@@ -66,7 +151,7 @@ function renderItems(data) {
 
     const qtyCell = document.createElement('td');
     qtyCell.className = 'num';
-    qtyCell.textContent = String(item.quantity);
+    qtyCell.textContent = Number(item.quantity).toLocaleString('en-PH');
 
     const priceCell = document.createElement('td');
     priceCell.className = 'num';
@@ -117,13 +202,31 @@ async function loadItems() {
   }
 }
 
+categorySelect.addEventListener('change', () => {
+  populateItemsForCategory(categorySelect.value);
+});
+
+itemNameSelect.addEventListener('change', () => {
+  const isCustom = itemNameSelect.value === CUSTOM_OPTION_VALUE;
+  toggleCustomNameField(isCustom);
+  if (isCustom) {
+    customNameInput.focus();
+  }
+});
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearFeedback();
 
   const formData = new FormData(form);
+  const selectedItem = String(formData.get('itemSelect') || '');
+  const resolvedName =
+    selectedItem === CUSTOM_OPTION_VALUE
+      ? String(formData.get('customName') || '').trim()
+      : selectedItem;
+
   const payload = {
-    name: String(formData.get('name') || ''),
+    name: resolvedName,
     category: String(formData.get('category') || ''),
     quantity: formData.get('quantity'),
     price: formData.get('price')
@@ -149,6 +252,8 @@ form.addEventListener('submit', async (event) => {
     }
 
     form.reset();
+    populateCategories();
+    populateItemsForCategory(categorySelect.value);
     showFeedback(`Saved "${data.item.name}" (${data.item.stockStatus}).`, 'success');
     await loadItems();
   } catch {
@@ -163,5 +268,7 @@ refreshBtn.addEventListener('click', () => {
   loadItems();
 });
 
+populateCategories();
+populateItemsForCategory(categorySelect.value);
 loadHealth();
 loadItems();
