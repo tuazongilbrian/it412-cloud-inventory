@@ -1,0 +1,19 @@
+{
+  "name": "cloud-paas-inventory-tracker",
+  "version": "1.0.0",
+  "description": "IT 412 Platform Technologies Final Project - Cloud PaaS Web App & Basic API using Node.js, Express, and MongoDB Atlas",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.12.1"
+  }
+}
