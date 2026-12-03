@@ -9,6 +9,9 @@ function createInMemoryStore() {
   let nextId = 1;
 
   return {
+    isValidId(id) {
+      return /^\d+$/.test(id);
+    },
     async listItems() {
       return [...records].reverse();
     },
@@ -20,6 +23,26 @@ function createInMemoryStore() {
       };
       records.push(created);
       return created;
+    },
+    async updateItem(id, data) {
+      const index = records.findIndex((item) => item._id === id);
+      if (index === -1) {
+        return null;
+      }
+      records[index] = {
+        ...records[index],
+        ...data,
+        updatedAt: new Date().toISOString()
+      };
+      return records[index];
+    },
+    async deleteItem(id) {
+      const index = records.findIndex((item) => item._id === id);
+      if (index === -1) {
+        return null;
+      }
+      const [removed] = records.splice(index, 1);
+      return removed;
     }
   };
 }
@@ -147,5 +170,100 @@ test('POST /api/items returns 400 Bad Request on malformed JSON', async () => {
 
     assert.equal(res.status, 400);
     assert.equal(body.error, 'Invalid JSON payload');
+  });
+});
+
+test('PUT /api/items/:id updates an existing item and handles invalid/missing IDs', async () => {
+  await withTestServer(async (baseUrl) => {
+    const createdRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Wireless Mouse',
+        category: 'Peripherals',
+        quantity: 3,
+        price: 650
+      })
+    });
+    const { item } = await createdRes.json();
+
+    const updateRes = await fetch(`${baseUrl}/api/items/${item._id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Wireless Mouse',
+        category: 'Peripherals',
+        quantity: 12,
+        price: 650
+      })
+    });
+    const updatedBody = await updateRes.json();
+
+    assert.equal(updateRes.status, 200);
+    assert.equal(updatedBody.item.quantity, 12);
+    assert.equal(updatedBody.item.totalValue, 7800);
+    assert.equal(updatedBody.item.stockStatus, 'In Stock');
+
+    const badIdRes = await fetch(`${baseUrl}/api/items/not-an-id`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Wireless Mouse',
+        category: 'Peripherals',
+        quantity: 1,
+        price: 650
+      })
+    });
+    assert.equal(badIdRes.status, 400);
+
+    const missingRes = await fetch(`${baseUrl}/api/items/999`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Wireless Mouse',
+        category: 'Peripherals',
+        quantity: 1,
+        price: 650
+      })
+    });
+    assert.equal(missingRes.status, 404);
+  });
+});
+
+test('DELETE /api/items/:id deletes an existing item and handles invalid/missing IDs', async () => {
+  await withTestServer(async (baseUrl) => {
+    const createdRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Cat6 LAN Cable',
+        category: 'Networking',
+        quantity: 5,
+        price: 150
+      })
+    });
+    const { item } = await createdRes.json();
+
+    const deleteRes = await fetch(`${baseUrl}/api/items/${item._id}`, {
+      method: 'DELETE'
+    });
+    const deleteBody = await deleteRes.json();
+
+    assert.equal(deleteRes.status, 200);
+    assert.equal(deleteBody.item._id, item._id);
+
+    const listRes = await fetch(`${baseUrl}/api/items`);
+    const listBody = await listRes.json();
+    assert.equal(listBody.count, 0);
+
+    const missingRes = await fetch(`${baseUrl}/api/items/${item._id}`, {
+      method: 'DELETE'
+    });
+    assert.equal(missingRes.status, 404);
+
+    const badIdRes = await fetch(`${baseUrl}/api/items/not-an-id`, {
+      method: 'DELETE'
+    });
+    assert.equal(badIdRes.status, 400);
   });
 });

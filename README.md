@@ -9,6 +9,8 @@ A simple PaaS web application and REST API built with **Node.js**, **Express**, 
   - `GET /api/health` → `200 OK`
   - `GET /api/items` → `200 OK`
   - `POST /api/items` → `201 Created` (valid payload) / `400 Bad Request` (validation or JSON error)
+  - `PUT /api/items/:id` → `200 OK` (updated) / `400 Bad Request` / `404 Not Found`
+  - `DELETE /api/items/:id` → `200 OK` (deleted) / `400 Bad Request` / `404 Not Found`
 
 ## Local Setup
 
