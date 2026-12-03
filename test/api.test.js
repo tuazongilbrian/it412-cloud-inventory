@@ -15,6 +15,18 @@ function createInMemoryStore() {
     async listItems() {
       return [...records].reverse();
     },
+    async findById(id) {
+      return records.find((item) => item._id === id) || null;
+    },
+    async findByName(name, excludeId) {
+      const normalized = name.trim().toLowerCase();
+      return (
+        records.find(
+          (item) =>
+            item._id !== excludeId && item.name.trim().toLowerCase() === normalized
+        ) || null
+      );
+    },
     async createItem(data) {
       const created = {
         _id: String(nextId++),
@@ -265,5 +277,59 @@ test('DELETE /api/items/:id deletes an existing item and handles invalid/missing
       method: 'DELETE'
     });
     assert.equal(badIdRes.status, 400);
+  });
+});
+
+test('POST and PUT reject duplicate item names case-insensitively with 400 Bad Request', async () => {
+  await withTestServer(async (baseUrl) => {
+    const firstRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Wireless Mouse',
+        category: 'Peripherals',
+        quantity: 5,
+        price: 650
+      })
+    });
+    assert.equal(firstRes.status, 201);
+
+    const dupRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'wireless mouse',
+        category: 'Peripherals',
+        quantity: 10,
+        price: 700
+      })
+    });
+    const dupBody = await dupRes.json();
+    assert.equal(dupRes.status, 400);
+    assert.equal(dupBody.error, 'Duplicate item name');
+
+    const secondRes = await fetch(`${baseUrl}/api/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Webcam',
+        category: 'Peripherals',
+        quantity: 4,
+        price: 1200
+      })
+    });
+    const { item: webcam } = await secondRes.json();
+
+    const renameConflictRes = await fetch(`${baseUrl}/api/items/${webcam._id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Wireless Mouse',
+        category: 'Peripherals',
+        quantity: 4,
+        price: 1200
+      })
+    });
+    assert.equal(renameConflictRes.status, 400);
   });
 });
