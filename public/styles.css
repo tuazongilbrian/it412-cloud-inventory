@@ -29,6 +29,10 @@ body {
   line-height: 1.5;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .container {
   width: min(1220px, 100% - 2rem);
   margin-inline: auto;
